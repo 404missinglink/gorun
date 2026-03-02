@@ -20,15 +20,18 @@ const localExecutionImage = "local"
 type ExecuteRequest struct {
 	Code      string
 	TimeoutMS int
+	Stdin     string
+	Args      []string
 }
 
 type ExecuteResult struct {
-	Stdout     string
-	Stderr     string
-	ExitCode   int
-	DurationMS int64
-	Image      string
-	TimedOut   bool
+	Stdout       string
+	Stderr       string
+	ExitCode     int
+	DurationMS   int64
+	Image        string
+	TimedOut     bool
+	CompileError bool
 }
 
 type Runner struct {
@@ -73,10 +76,11 @@ func (r *Runner) ExecuteGo(ctx context.Context, req ExecuteRequest) (ExecuteResu
 	buildStdout, buildStderr, buildExitCode, buildErr := buildLocal(timeoutCtx, tempDir)
 	if buildErr != nil {
 		result := ExecuteResult{
-			Stdout:   buildStdout,
-			Stderr:   strings.TrimSpace(buildStderr),
-			ExitCode: buildExitCode,
-			Image:    localExecutionImage,
+			Stdout:       buildStdout,
+			Stderr:       strings.TrimSpace(buildStderr),
+			ExitCode:     buildExitCode,
+			Image:        localExecutionImage,
+			CompileError: true,
 		}
 		if errors.Is(timeoutCtx.Err(), context.DeadlineExceeded) {
 			result.TimedOut = true
@@ -96,7 +100,7 @@ func (r *Runner) ExecuteGo(ctx context.Context, req ExecuteRequest) (ExecuteResu
 
 	binaryPath := filepath.Join(tempDir, "run")
 	start := time.Now()
-	stdout, stderr, exitCode, runErr := runCommand(timeoutCtx, binaryPath)
+	stdout, stderr, exitCode, runErr := runCommand(timeoutCtx, binaryPath, req.Stdin, req.Args)
 	durationMS := time.Since(start).Milliseconds()
 
 	result := ExecuteResult{
@@ -142,11 +146,14 @@ func buildLocal(ctx context.Context, tempDir string) (stdout, stderr string, exi
 	return out.String(), errOut.String(), ec, runErr
 }
 
-func runCommand(ctx context.Context, binaryPath string) (stdout, stderr string, exitCode int, err error) {
-	cmd := exec.CommandContext(ctx, binaryPath)
+func runCommand(ctx context.Context, binaryPath, stdin string, args []string) (stdout, stderr string, exitCode int, err error) {
+	cmd := exec.CommandContext(ctx, binaryPath, args...)
 	var out, errOut bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &errOut
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 	runErr := cmd.Run()
 	if runErr == nil {
 		return out.String(), errOut.String(), 0, nil

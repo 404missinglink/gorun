@@ -91,6 +91,48 @@ func TestExecuteGoCompileFailureMapsToErrCompile(t *testing.T) {
 	if out.ExitCode != 1 {
 		t.Fatalf("expected compile exit code 1, got %d", out.ExitCode)
 	}
+	if !out.CompileError {
+		t.Fatalf("expected CompileError=true on compile failure")
+	}
+}
+
+func TestExecuteGoStdin(t *testing.T) {
+	r := New(testConfig())
+	code := `package main
+import ("bufio"; "fmt"; "os")
+func main() {
+	s := bufio.NewScanner(os.Stdin)
+	for s.Scan() { fmt.Println(s.Text()) }
+}`
+	out, err := r.ExecuteGo(context.Background(), ExecuteRequest{
+		Code:  code,
+		Stdin: "line1\nline2\n",
+	})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if out.Stdout != "line1\nline2\n" {
+		t.Fatalf("unexpected stdout: %q", out.Stdout)
+	}
+}
+
+func TestExecuteGoArgs(t *testing.T) {
+	r := New(testConfig())
+	code := `package main
+import ("fmt"; "os")
+func main() {
+	for i, a := range os.Args[1:] { fmt.Printf("%d:%s\n", i, a) }
+}`
+	out, err := r.ExecuteGo(context.Background(), ExecuteRequest{
+		Code: code,
+		Args: []string{"one", "two"},
+	})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if out.Stdout != "0:one\n1:two\n" {
+		t.Fatalf("unexpected stdout: %q", out.Stdout)
+	}
 }
 
 func TestExecuteGoDurationSet(t *testing.T) {

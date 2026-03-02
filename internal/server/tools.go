@@ -14,17 +14,20 @@ import (
 )
 
 type ExecuteGoInput struct {
-	Code      string `json:"code" jsonschema:"Go source code with package main and main()"`
-	TimeoutMS int    `json:"timeout_ms,omitempty" jsonschema:"Execution timeout in milliseconds"`
+	Code      string   `json:"code" jsonschema:"Go source code with package main and main()"`
+	TimeoutMS int      `json:"timeout_ms,omitempty" jsonschema:"Execution timeout in milliseconds"`
+	Stdin     string   `json:"stdin,omitempty" jsonschema:"Standard input to pass to the program"`
+	Args      []string `json:"args,omitempty" jsonschema:"Command-line arguments (os.Args[1:])"`
 }
 
 type ExecuteGoOutput struct {
-	Stdout     string `json:"stdout"`
-	Stderr     string `json:"stderr"`
-	ExitCode   int    `json:"exit_code"`
-	DurationMS int64  `json:"duration_ms"`
-	Image      string `json:"image"`
-	TimedOut   bool   `json:"timed_out"`
+	Stdout        string `json:"stdout"`
+	Stderr        string `json:"stderr"`
+	ExitCode      int    `json:"exit_code"`
+	DurationMS    int64  `json:"duration_ms"`
+	Image         string `json:"image"`
+	TimedOut      bool   `json:"timed_out"`
+	CompileError  bool   `json:"compile_error"`
 }
 
 func RegisterTools(s *mcp.Server, cfg config.Config, execRunner *runner.Runner) {
@@ -44,6 +47,15 @@ func RegisterTools(s *mcp.Server, cfg config.Config, execRunner *runner.Runner) 
 					"minimum":     1,
 					"maximum":     cfg.MaxTimeoutMS,
 				},
+				"stdin": map[string]any{
+					"type":        "string",
+					"description": "Standard input to pass to the program",
+				},
+				"args": map[string]any{
+					"type":        "array",
+					"description": "Command-line arguments (maps to os.Args[1:])",
+					"items":       map[string]any{"type": "string"},
+				},
 			},
 			"required":             []string{"code"},
 			"additionalProperties": false,
@@ -56,15 +68,18 @@ func RegisterTools(s *mcp.Server, cfg config.Config, execRunner *runner.Runner) 
 		execResult, err := execRunner.ExecuteGo(ctx, runner.ExecuteRequest{
 			Code:      input.Code,
 			TimeoutMS: input.TimeoutMS,
+			Stdin:     input.Stdin,
+			Args:      input.Args,
 		})
 
 		output := ExecuteGoOutput{
-			Stdout:     execResult.Stdout,
-			Stderr:     execResult.Stderr,
-			ExitCode:   execResult.ExitCode,
-			DurationMS: execResult.DurationMS,
-			Image:      execResult.Image,
-			TimedOut:   execResult.TimedOut,
+			Stdout:       execResult.Stdout,
+			Stderr:       execResult.Stderr,
+			ExitCode:     execResult.ExitCode,
+			DurationMS:   execResult.DurationMS,
+			Image:        execResult.Image,
+			TimedOut:     execResult.TimedOut,
+			CompileError: execResult.CompileError,
 		}
 
 		if err == nil {

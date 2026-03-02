@@ -34,6 +34,11 @@ func TestValidateExecuteGoInput(t *testing.T) {
 			input:     ExecuteGoInput{Code: "package main\nfunc main() {}", TimeoutMS: 6000},
 			shouldErr: true,
 		},
+		{
+			name:      "valid with stdin and args",
+			input:     ExecuteGoInput{Code: "package main\nfunc main() {}", Stdin: "hi", Args: []string{"a", "b"}},
+			shouldErr: false,
+		},
 	}
 
 	for _, tc := range testCases {
