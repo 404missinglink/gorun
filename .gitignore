@@ -1,0 +1,28 @@
+# Build output
+bin/
+/dist
+/out
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go test and tooling
+*.test
+coverage.out
+coverage.html
+
+# Vendor (optional; uncomment if you vendor deps)
+# /vendor
+
+# IDE and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Local / temp
+work/
+*.log

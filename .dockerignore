@@ -1,0 +1,7 @@
+.git
+.cursor
+.DS_Store
+*.md
+**/*_test.go
+agent-transcripts
+terminals
